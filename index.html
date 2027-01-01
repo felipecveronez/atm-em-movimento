@@ -50,13 +50,17 @@ footer{font-size:15px;opacity:.9;text-align:center}
 <script>
 (async()=>{
 const $=id=>document.getElementById(id),porta=$('porta'),campo=$('senha'),aviso=$('aviso'),abrir=$('abrir');
-if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator&&location.protocol!=='file:'){const S=navigator.serviceWorker;let tinha=!!S.controller,mexeu=false,pronta=false;
+for(const t of ['pointerdown','keydown'])addEventListener(t,()=>{mexeu=true},true);
+S.oncontrollerchange=()=>{if(!tinha){tinha=true;return}pronta=true;if(!mexeu)location.reload()};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(pronta)return location.reload();mexeu=false;S.getRegistration().then(r=>r&&r.update()).catch(()=>{})});
+addEventListener('load',()=>S.register('sw.js').catch(()=>{}))}
 // maiúscula, acento e espaço sobrando não fazem diferença
 const limpa=s=>s.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/\s+/g,' ').trim();
 // o aparelho lembra a chave já calculada, não a senha
 const gaveta=(modo,faz)=>new Promise((ok,nao)=>{const r=indexedDB.open('atm',1);r.onupgradeneeded=()=>r.result.createObjectStore('chave');r.onerror=()=>nao(r.error);r.onsuccess=()=>{const t=r.result.transaction('chave',modo),q=faz(t.objectStore('chave'));t.oncomplete=()=>{r.result.close();ok(q.result)};t.onabort=t.onerror=()=>nao(t.error)}});
 let pacote;
-const baixa=async()=>{if(!pacote){const r=await fetch('modelo.bin?v=0081e51dc8ef');if(!r.ok)throw new Error('baixar');pacote=new Uint8Array(await r.arrayBuffer())}return pacote};
+const baixa=async()=>{if(!pacote){const r=await fetch('modelo.bin?v=033d0c75d99b');if(!r.ok)throw new Error('baixar');pacote=new Uint8Array(await r.arrayBuffer())}return pacote};
 const nome=p=>[...p.subarray(0,16)].map(x=>x.toString(16).padStart(2,'0')).join('');
 const decifra=async(p,chave)=>new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:p.subarray(16,28)},chave,p.subarray(28)));
 const entra=html=>{document.open();document.write(html);document.close()};
